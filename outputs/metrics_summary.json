@@ -1,0 +1,228 @@
+{
+  "dataset": {
+    "name": "Iris (scikit-learn load_iris)",
+    "n_samples": 150,
+    "n_features": 4,
+    "feature_names": [
+      "sepal length (cm)",
+      "sepal width (cm)",
+      "petal length (cm)",
+      "petal width (cm)"
+    ],
+    "target_names": [
+      "setosa",
+      "versicolor",
+      "virginica"
+    ]
+  },
+  "sample_inspection": {
+    "original_index": 0,
+    "inputs": {
+      "sepal length (cm)": 5.1,
+      "sepal width (cm)": 3.5,
+      "petal length (cm)": 1.4,
+      "petal width (cm)": 0.2
+    },
+    "inputs_cn": {
+      "花萼长度 (cm)": 5.1,
+      "花萼宽度 (cm)": 3.5,
+      "花瓣长度 (cm)": 1.4,
+      "花瓣宽度 (cm)": 0.2
+    },
+    "target_id": 0,
+    "target_name": "setosa",
+    "target_name_cn": "山鸢尾 (setosa)"
+  },
+  "split": {
+    "random_seed": 42,
+    "total_samples": 150,
+    "train": {
+      "count": 90,
+      "ratio": 0.6,
+      "per_class": {
+        "setosa": 30,
+        "versicolor": 30,
+        "virginica": 30
+      }
+    },
+    "validation": {
+      "count": 30,
+      "ratio": 0.2,
+      "per_class": {
+        "setosa": 10,
+        "versicolor": 10,
+        "virginica": 10
+      }
+    },
+    "test": {
+      "count": 30,
+      "ratio": 0.2,
+      "per_class": {
+        "setosa": 10,
+        "versicolor": 10,
+        "virginica": 10
+      }
+    }
+  },
+  "scaler_fitted_on_train": {
+    "sepal length (cm)": {
+      "mean": 5.8678,
+      "std": 0.8566
+    },
+    "sepal width (cm)": {
+      "mean": 3.0644,
+      "std": 0.4677
+    },
+    "petal length (cm)": {
+      "mean": 3.7933,
+      "std": 1.7724
+    },
+    "petal width (cm)": {
+      "mean": 1.2033,
+      "std": 0.7695
+    }
+  },
+  "model": {
+    "algorithm": "LogisticRegression",
+    "penalty": "l2",
+    "solver": "lbfgs",
+    "max_iter": 1000,
+    "random_seed": 42,
+    "candidate_C": [
+      0.01,
+      0.1,
+      1.0,
+      10.0,
+      100.0
+    ],
+    "selected_C": 100.0
+  },
+  "validation_results": [
+    {
+      "C": 0.01,
+      "train_accuracy": 0.8889,
+      "val_accuracy": 0.8333,
+      "val_macro_f1": 0.8295,
+      "val_log_loss": 0.7386
+    },
+    {
+      "C": 0.1,
+      "train_accuracy": 0.9222,
+      "val_accuracy": 0.8667,
+      "val_macro_f1": 0.8653,
+      "val_log_loss": 0.4226
+    },
+    {
+      "C": 1.0,
+      "train_accuracy": 0.9778,
+      "val_accuracy": 0.9333,
+      "val_macro_f1": 0.9333,
+      "val_log_loss": 0.1941
+    },
+    {
+      "C": 10.0,
+      "train_accuracy": 0.9889,
+      "val_accuracy": 0.9333,
+      "val_macro_f1": 0.9333,
+      "val_log_loss": 0.094
+    },
+    {
+      "C": 100.0,
+      "train_accuracy": 1.0,
+      "val_accuracy": 0.9667,
+      "val_macro_f1": 0.9666,
+      "val_log_loss": 0.1053
+    }
+  ],
+  "test_metrics": {
+    "n_test": 30,
+    "n_correct": 27,
+    "n_errors": 3,
+    "accuracy": 0.9,
+    "macro_f1": 0.8977,
+    "log_loss": 0.159,
+    "per_class": {
+      "setosa": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 10
+      },
+      "versicolor": {
+        "precision": 0.7692,
+        "recall": 1.0,
+        "f1": 0.8696,
+        "support": 10
+      },
+      "virginica": {
+        "precision": 1.0,
+        "recall": 0.7,
+        "f1": 0.8235,
+        "support": 10
+      }
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "setosa",
+      "versicolor",
+      "virginica"
+    ],
+    "matrix": [
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        0,
+        10,
+        0
+      ],
+      [
+        0,
+        3,
+        7
+      ]
+    ]
+  },
+  "traced_test_sample": {
+    "type": "misclassified",
+    "sample": {
+      "test_row_id": 12,
+      "original_index": 134,
+      "sepal_length_cm": 6.1,
+      "sepal_width_cm": 2.6,
+      "petal_length_cm": 5.6,
+      "petal_width_cm": 1.4,
+      "true_label_id": 2,
+      "true_class": "virginica",
+      "pred_label_id": 1,
+      "pred_class": "versicolor",
+      "prob_setosa": 0.0,
+      "prob_versicolor": 0.6782,
+      "prob_virginica": 0.3218,
+      "is_correct": false,
+      "cm_cell": "row=virginica, col=versicolor",
+      "cm_cell_count": 3
+    }
+  },
+  "correct_test_sample_example": {
+    "test_row_id": 1,
+    "original_index": 61,
+    "sepal_length_cm": 5.9,
+    "sepal_width_cm": 3.0,
+    "petal_length_cm": 4.2,
+    "petal_width_cm": 1.5,
+    "true_label_id": 1,
+    "true_class": "versicolor",
+    "pred_label_id": 1,
+    "pred_class": "versicolor",
+    "prob_setosa": 0.0007,
+    "prob_versicolor": 0.9992,
+    "prob_virginica": 0.0001,
+    "is_correct": true,
+    "cm_cell": "row=versicolor, col=versicolor",
+    "cm_cell_count": 10
+  }
+}
