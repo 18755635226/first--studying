@@ -1,0 +1,214 @@
+\documentclass[sigconf,nonacm]{acmart}
+
+% ---------------------------------------------------------------------------
+% 中文支持（XeLaTeX + xeCJK，沿用本项目 report/iris_report.tex 已验证配置）
+% ---------------------------------------------------------------------------
+\usepackage{xeCJK}
+\setCJKmainfont[
+  BoldFont={Songti SC Bold},
+  ItalicFont={Songti SC Light}
+]{Songti SC Regular}
+\setCJKsansfont[
+  BoldFont={Hiragino Sans GB W6}
+]{Hiragino Sans GB W3}
+\setCJKmonofont{Heiti SC Light}
+\xeCJKsetup{CJKmath=true}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip = 0pt plus 1pt
+
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{array}
+
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+
+% 2 页紧凑双栏浮动体间距微调
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{2pt}
+
+\begin{document}
+
+\title{基于逻辑回归的 @@DATASET_TITLE@@ 分类实验报告}
+\subtitle{分层划分、防泄漏标准化、验证选参与混淆矩阵样本追踪}
+
+\author{小型分类实验 Skill 自动生成初稿}
+\affiliation{%
+  \institution{scikit-learn 分类建模标准流程}
+  \city{输出目录：@@OUTPUT_DIR_ESC@@}
+  \country{Python / scikit-learn}
+}
+
+\begin{abstract}
+本报告由工作区分类实验 Skill 自动生成，基于 \texttt{scikit-learn} 数据集 \texttt{@@DATASET_KEY@@}（@@N_SAMPLES@@ 条样本、@@N_FEATURES@@ 维特征、@@N_CLASSES@@ 个类别），使用 L2 正则化逻辑回归完整走通单条样本检查、分层划分、防泄漏标准化、验证集选参、测试集评价与图表分析流程。实验固定随机种子（$\text{seed}=@@RANDOM_SEED@@$），按类别严格分层划分为训练集 @@N_TRAIN@@ 条（@@TRAIN_PCT@@\%）、验证集 @@N_VAL@@ 条（@@VAL_PCT@@\%）与测试集 @@N_TEST@@ 条（@@TEST_PCT@@\%），并仅在训练集上拟合 \texttt{StandardScaler}。在验证集上对比候选正则化参数 $C \in \{0.01, 0.1, 1.0, 10.0, 100.0\}$ 后，选定 $C=@@BEST_C@@$（验证准确率 @@VAL_ACC_PCT@@\%，验证宏平均 F1 为 @@VAL_F1@@）。在冻结测试集上，该模型取得 \textbf{@@TEST_ACC_PCT@@\%}（@@N_CORRECT@@/@@N_TEST@@）的测试准确率与 \textbf{@@TEST_F1@@} 的宏平均 F1。最后，本文结合逐条预测文件将代表性测试样本 \texttt{\#@@TRACED_ORIG_IDX@@} 直接追踪至混淆矩阵对应单元格（计数 @@TRACED_CM_COUNT@@）。
+\end{abstract}
+
+\keywords{@@DATASET_TITLE@@, 逻辑回归, 分层划分, 数据泄漏防护, 混淆矩阵}
+
+\maketitle
+
+\section{引言与单条样本解析}
+
+建模前首先检查数据集第 0 条真实样本（\texttt{original\_index = 0}），明确模型输入特征向量 $\mathbf{x}$ 与目标预测标签 $y$。数据集 \texttt{@@DATASET_KEY@@} 共含 @@N_SAMPLES@@ 条样本、@@N_FEATURES@@ 个数值输入特征与 @@N_CLASSES@@ 个分类标签。表~\ref{tab:single-sample} 给出了第 0 条样本的代表性输入特征及其真实类别。
+
+\begin{table}[htbp]
+  \centering
+  \caption{数据集 \texttt{@@DATASET_KEY@@} 第 0 条样本的输入特征与目标标签}
+  \label{tab:single-sample}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{llr}
+    \toprule
+    角色 & 特征 / 标签名称 & 数值 \\
+    \midrule
+@@SINGLE_SAMPLE_ROWS@@
+    \midrule
+    \textbf{标签 $y$} & \textbf{真实类别} & \textbf{@@SAMPLE0_TARGET@@} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{实验设置与防泄漏流程}
+
+\subsection{按类别分层划分}
+
+实验固定随机种子 \texttt{RANDOM\_SEED = @@RANDOM_SEED@@}，按类别分层抽样（\texttt{stratify=y}）划分为约 60\% 训练集、20\% 验证集与 20\% 测试集，各分组实际样本数见表~\ref{tab:split}。训练集用于学习参数与标准化统计量，验证集用于挑选正则化超参数 $C$，测试集全程冻结仅做最终评价。
+
+\begin{table}[htbp]
+  \centering
+  \caption{分层划分后的各组实际样本数统计（\texttt{seed = @@RANDOM_SEED@@}）}
+  \label{tab:split}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{lccl}
+    \toprule
+    数据集 & 样本数 & 比例 & 各类别分布 \\
+    \midrule
+@@SPLIT_ROWS@@
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{仅在训练集拟合的标准化}
+
+在带 L2 正则化的逻辑回归中，对各输入特征执行 Z-score 标准化：$z_{ij} = (x_{ij} - \mu_j^{\text{train}})/\sigma_j^{\text{train}}$。为杜绝数据泄漏，\texttt{StandardScaler} 仅在训练集（@@N_TRAIN@@ 条）上调用 \texttt{fit\_transform}，随后将训练集统计量复用于验证集与测试集的 \texttt{transform}（部分特征参数见表~\ref{tab:scaler}）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{仅在训练集（$n=@@N_TRAIN@@$）上拟合得到的标准化参数（前若干维）}
+  \label{tab:scaler}
+  \footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{lcc}
+    \toprule
+    特征名称 & 训练集均值 $\mu^{\text{train}}$ & 训练集标准差 $\sigma^{\text{train}}$ \\
+    \midrule
+@@SCALER_ROWS@@
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{实验结果与分析}
+
+\subsection{验证集超参数选择}
+
+使用 \texttt{LogisticRegression(penalty='l2', max\_iter=1000)} 在验证集上对比 5 组候选正则化参数 $C$，结果见表~\ref{tab:val-results} 与图~\ref{fig:val-curve}。按验证集宏平均 F1 最高、准确率最高、对数损失最小的原则，最终选定 \textbf{$C = @@BEST_C@@$}。
+
+\begin{table}[htbp]
+  \centering
+  \caption{不同正则化参数 $C$ 的训练与验证集表现对比}
+  \label{tab:val-results}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{ccccc}
+    \toprule
+    $C$ & 训练准确率 & 验证准确率 & 验证宏平均 F1 & 验证 Log-Loss \\
+    \midrule
+@@VAL_ROWS@@
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{../figures/validation_curve.pdf}
+  \caption{验证集模型选择曲线：不同正则化参数 $C$ 下的准确率、宏平均 F1 与对数损失变化。}
+  \Description{验证集曲线展示候选正则化参数 C 对应的准确率、宏平均 F1 与对数损失变化，并标出选定参数 C=@@BEST_C@@。}
+  \label{fig:val-curve}
+\end{figure}
+
+\subsection{测试集最终表现与混淆矩阵}
+
+锁定 $C = @@BEST_C@@$ 后在测试集（$n=@@N_TEST@@$）上测得整体准确率为 \textbf{@@TEST_ACC@@}（@@N_CORRECT@@/@@N_TEST@@），宏平均 F1 为 \textbf{@@TEST_F1@@}，对数损失为 \textbf{@@TEST_LOGLOSS@@}。各类别精确率、召回率与 F1 见表~\ref{tab:test-metrics}，混淆矩阵见图~\ref{fig:cm}。
+
+\begin{table}[htbp]
+  \centering
+  \caption{测试集（$n=@@N_TEST@@$）各类别及整体评价指标}
+  \label{tab:test-metrics}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    类别 / 汇总 & 精确率 & 召回率 & F1 分数 & 样本数 \\
+    \midrule
+@@TEST_METRIC_ROWS@@
+    \midrule
+    \textbf{整体准确率 (Accuracy)} & \multicolumn{3}{c}{\textbf{@@TEST_ACC@@} (@@N_CORRECT@@ / @@N_TEST@@)} & @@N_TEST@@ \\
+    \textbf{宏平均 F1 (Macro-F1)}  & \multicolumn{3}{c}{\textbf{@@TEST_F1@@}} & @@N_TEST@@ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\linewidth]{../figures/confusion_matrix.pdf}
+  \caption{测试集混淆矩阵（$n=@@N_TEST@@$）。红框标注了追踪样本 \texttt{\#@@TRACED_ORIG_IDX@@} 所落入的单元格。}
+  \Description{测试集混淆矩阵热力图，行表示真实类别，列表示预测类别，红色虚线框高亮追踪样本 #@@TRACED_ORIG_IDX@@ 所在单元格。}
+  \label{fig:cm}
+\end{figure}
+
+\section{逐条预测检查与混淆矩阵对应}
+
+打开保存的逐条预测表 \texttt{test\_predictions.csv}，抽查测试样本 \texttt{test\_row\_id = @@TRACED_ROW_ID@@}（原始索引 \texttt{\#@@TRACED_ORIG_IDX@@}，类型：@@TRACED_TYPE_CN@@）：
+\begin{enumerate}
+  \item \textbf{真实类别}：@@TRACED_TRUE_CLASS@@，对应混淆矩阵第 @@TRACED_TRUE_ROW@@ 行；
+  \item \textbf{预测类别}：@@TRACED_PRED_CLASS@@（预测置信度 @@TRACED_CONF@@），对应混淆矩阵第 @@TRACED_PRED_COL@@ 列；
+  \item \textbf{混淆矩阵定位}：两轴交叉处正是图~\ref{fig:cm} 红框标出的单元格（真实 @@TRACED_TRUE_CLASS@@、预测 @@TRACED_PRED_CLASS@@），该格总计数为 \textbf{@@TRACED_CM_COUNT@@}。
+\end{enumerate}
+
+表~\ref{tab:trace} 汇总了测试集中的代表性逐条预测记录，图~\ref{fig:scatter} 在两个最具区分度的核心特征（@@SCATTER_FEATURES_CN@@）上展示了训练集分布、测试集预测与追踪样本位置。
+
+\begin{table}[htbp]
+  \centering
+  \caption{代表性测试样本逐条预测与混淆矩阵格子对应（摘自 \texttt{test\_predictions.csv}）}
+  \label{tab:trace}
+  \scriptsize
+  \setlength{\tabcolsep}{3.2pt}
+  \begin{tabular}{ccccccc}
+    \toprule
+    序号 & 索引 & 真实类别 & 预测类别 & 置信度 & 状态 & 格计数 \\
+    \midrule
+@@TRACE_ROWS@@
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{../figures/feature_scatter.pdf}
+  \caption{核心二维特征空间（@@SCATTER_FEATURES_CN@@）中的训练集分布与测试集预测结果，箭头标出追踪样本 \texttt{\#@@TRACED_ORIG_IDX@@}。}
+  \Description{二维特征散点图展示训练集与测试集的类别分布、错分样本红圈标记以及追踪样本 #@@TRACED_ORIG_IDX@@ 的位置。}
+  \label{fig:scatter}
+\end{figure}
+
+\section{小结}
+
+本实验完整复现了“单样本检查 $\rightarrow$ 分层划分 $\rightarrow$ 训练集拟合标准化 $\rightarrow$ 验证集选参 $\rightarrow$ 测试集冻结评价 $\rightarrow$ 混淆矩阵逐条追踪”的标准机器学习闭环，并在 ACM 会议模板下自动完成了图文汇总。
+
+\end{document}

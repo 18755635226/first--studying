@@ -1,0 +1,228 @@
+\documentclass[sigconf,nonacm]{acmart}
+
+% ---------------------------------------------------------------------------
+% 中文支持（XeLaTeX + xeCJK，沿用第一版 report/iris_report.tex 已验证配置）
+% ---------------------------------------------------------------------------
+\usepackage{xeCJK}
+\setCJKmainfont[
+  BoldFont={Songti SC Bold},
+  ItalicFont={Songti SC Light}
+]{Songti SC Regular}
+\setCJKsansfont[
+  BoldFont={Hiragino Sans GB W6}
+]{Hiragino Sans GB W3}
+\setCJKmonofont{Heiti SC Light}
+\xeCJKsetup{CJKmath=true}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip = 0pt plus 1pt
+
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{array}
+
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{2pt}
+
+\begin{document}
+
+\title{第一次学习报告：基于可复用 Skill 的 Iris 与 Wine 分类实验}
+\subtitle{从单数据集基线到 Skill 沉淀、跨数据集迁移与人机协作反馈迭代}
+
+\author{第一次机器学习规划实践报告}
+\affiliation{%
+  \institution{scikit-learn 分类建模与 Agent Skill 复用实践}
+  \city{本地实验环境}
+  \country{Python 3.9 / scikit-learn 1.6.1}
+}
+
+\begin{abstract}
+本报告在第一版 Iris（鸢尾花）逻辑回归实验文档的基础上补入 Wine（葡萄酒）实测结果，系统总结“跑通单个基线 $\rightarrow$ 沉淀可复用分类实验 Skill $\rightarrow$ 跨数据集迁移并基于人工反馈迭代”的完整学习闭环。两次实验统一采用严格防数据泄漏流程：固定随机种子（$\text{seed}=42$）按类别分层划分约 60\% 训练 / 20\% 验证 / 20\% 测试，仅在训练集上拟合 \texttt{StandardScaler}，并在验证集上遍历 $C \in \{0.01, 0.1, 1.0, 10.0, 100.0\}$ 选定最优 L2 逻辑回归超参数（两次均选定 $C=100.0$）。在冻结测试集上，Iris 取得 \textbf{90.00\%}（27/30）准确率与 \textbf{0.8977} 宏平均 F1，Wine 取得 \textbf{97.22\%}（35/36）准确率与 \textbf{0.9752} 宏平均 F1。文中结合逐条预测明细追踪了关键错分样本（Iris \texttt{\#134} 与 Wine \texttt{\#68}）至混淆矩阵对应单元格，明晰了 Skill 的复用边界，并记录了一次针对中文映射、散点图注释防遮挡与 PDF 紧凑排版的有效人机反馈及改进结果。
+\end{abstract}
+
+\keywords{第一次学习报告, Iris 数据集, Wine 数据集, 逻辑回归, Agent Skill 复用, 混淆矩阵追踪}
+
+\maketitle
+
+\section{两次实验的输入与标签}
+
+开展监督学习实验的第一步，是看清单条真实样本的输入特征 $\mathbf{x}$ 与目标预测标签 $y$。表~\ref{tab:io-compare} 对比了 Iris 与 Wine 两次实验的数据结构及第 0 条样本实测取值：
+\begin{itemize}
+  \item \textbf{Iris（鸢尾花）}：150 条样本、4 维连续形态测量值（花萼长/宽、花瓣长/宽，单位 cm），预测 3 个严格均衡的花卉品种（山鸢尾 \texttt{setosa}、变色鸢尾 \texttt{versicolor}、维吉尼亚鸢尾 \texttt{virginica}，各 50 条）。第 0 条样本输入 $[5.1, 3.5, 1.4, 0.2]^\top$，标签为 \texttt{0}（山鸢尾）。
+  \item \textbf{Wine（葡萄酒）}：178 条样本、13 维化学与感官理化指标（如酒精度、苹果酸、灰分、类黄酮、颜色强度、脯氨酸等），预测 3 个样本量不均衡的意大利葡萄品种（葡萄品种 0/1/2，对应 \texttt{class\_0/1/2}，分别含 59 / 71 / 48 条）。第 0 条样本含酒精度 $14.23\text{ \% vol}$、脯氨酸 $1065.0\text{ mg/L}$、颜色强度 $5.64$ 等，标签为 \texttt{0}（葡萄品种 0）。
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Iris 与 Wine 两次实验的输入特征、类别标签及第 0 条样本对照}
+  \label{tab:io-compare}
+  \scriptsize
+  \setlength{\tabcolsep}{3.2pt}
+  \begin{tabular}{p{1.2cm}p{2.9cm}p{3.4cm}}
+    \toprule
+    对比维度 & Iris（鸢尾花） & Wine（葡萄酒） \\
+    \midrule
+    样本与维度 & 150 条，4 维特征 & 178 条，13 维特征 \\
+    输入特征 $\mathbf{x}$ & 花萼长/宽、花瓣长/宽（同量纲 cm） & 酒精度、苹果酸、类黄酮、颜色强度、脯氨酸等（跨量纲理化指标） \\
+    第 0 条输入 & $[5.1, 3.5, 1.4, 0.2]$ & 酒精度 $14.23$、颜色强度 $5.64$、脯氨酸 $1065.0$ 等 13 维 \\
+    类别标签 $y$ & 3 类均衡（50 / 50 / 50）：山鸢尾、变色鸢尾、维吉尼亚鸢尾 & 3 类不均衡（59 / 71 / 48）：葡萄品种 0 / 1 / 2（\texttt{class\_0/1/2}） \\
+    第 0 条标签 & \texttt{0}（山鸢尾 \texttt{setosa}） & \texttt{0}（葡萄品种 0 \texttt{class\_0}） \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{防泄漏流程与实测结果对比}
+
+两次实验均固定 \texttt{RANDOM\_SEED = 42}，先执行两次按类别分层抽样（\texttt{stratify=y}）得到约 60\% 训练集、20\% 验证集与 20\% 测试集；随后仅在训练集上调用 \texttt{StandardScaler.fit\_transform}，将训练集均值与标准差直接复用于验证集和测试集的 \texttt{transform}，杜绝任何分布信息泄漏。这对 Wine 尤为关键——例如其脯氨酸均值为 $755.03\text{ mg/L}$，而灰分均值仅 $2.35\text{ g/L}$，不标准化将使 L2 正则化严重失衡。
+
+表~\ref{tab:overall-metrics} 汇总了两次实验在划分、验证选参与冻结测试集上的完整实测结果；图~\ref{fig:val-both} 与图~\ref{fig:cm-both} 分别对比了两者的验证选参曲线与测试集混淆矩阵。
+
+\begin{table}[htbp]
+  \centering
+  \caption{Iris 与 Wine 两次实验的分层划分与核心实测指标对比（\texttt{seed = 42}）}
+  \label{tab:overall-metrics}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{lcc}
+    \toprule
+    实验指标 / 设置 & Iris（鸢尾花） & Wine（葡萄酒） \\
+    \midrule
+    分层划分（训 / 验 / 测） & 90 / 30 / 30（60/20/20\%） & 106 / 36 / 36（59.6/20.2/20.2\%） \\
+    测试集各类别样本数 & 10 / 10 / 10 & 12 / 15 / 9 \\
+    验证选定参数 $C$ & \textbf{100.0} & \textbf{100.0} \\
+    验证准确率 / 宏平均 F1 & 0.9667 / 0.9666 & 1.0000 / 1.0000 \\
+    验证 Log-Loss（选定 $C$） & 0.1053 & 0.0438 \\
+    \midrule
+    \textbf{测试准确率 (Accuracy)} & \textbf{0.9000}（27 / 30） & \textbf{0.9722}（35 / 36） \\
+    \textbf{测试宏平均 F1 (Macro-F1)} & \textbf{0.8977} & \textbf{0.9752} \\
+    测试对数损失 (Log-Loss) & 0.1590 & 0.0513 \\
+    测试集错分样本数 & 3 条（均在 \texttt{virgi.}$\to$\texttt{versi.}） & 1 条（\texttt{class\_1}$\to$\texttt{class\_0}） \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[htbp]
+  \centering
+  \begin{minipage}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/iris_validation_curve.pdf}
+    \\[-2pt]{\footnotesize (a) Iris 验证集模型选择曲线（$n_{\text{val}}=30$）}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/wine_validation_curve.pdf}
+    \\[-2pt]{\footnotesize (b) Wine 验证集模型选择曲线（$n_{\text{val}}=36$）}
+  \end{minipage}
+  \caption{两次实验的验证集超参数 $C$ 选择对比。Iris 在 $C=100.0$ 处验证宏平均 F1 最高（0.9666）；Wine 在 $C=1.0$ 与 $C=100.0$ 处均达 100\% 验证准确率，按 Log-Loss 更低原则（$0.0438 < 0.0810$）选定 $C=100.0$。}
+  \Description{左右并排展示 Iris 与 Wine 的验证集准确率、宏平均 F1 与对数损失随正则化参数 C 变化的曲线，均标出选定 C=100.0。}
+  \label{fig:val-both}
+\end{figure*}
+
+\begin{figure*}[htbp]
+  \centering
+  \begin{minipage}[t]{0.46\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/iris_confusion_matrix.pdf}
+    \\[-2pt]{\footnotesize (a) Iris 测试集混淆矩阵（$n=30$，准确率 90.00\%）}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.46\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/wine_confusion_matrix.pdf}
+    \\[-2pt]{\footnotesize (b) Wine 测试集混淆矩阵（$n=36$，准确率 97.22\%）}
+  \end{minipage}
+  \caption{两次实验的冻结测试集混淆矩阵对比。红框分别标出人工重点追踪的错分样本：Iris 样本 \texttt{\#134}（该格计数 3）与 Wine 样本 \texttt{\#68}（该格计数 1）。}
+  \Description{左右并排展示 Iris 和 Wine 测试集 3x3 混淆矩阵热力图，红虚线框分别高亮 Iris #134 与 Wine #68 所在非对角单元格。}
+  \label{fig:cm-both}
+\end{figure*}
+
+从结果对比可见两点规律：其一，Wine 的 13 维化学特征在线性可分性上显著强于 Iris 的 4 维形态特征，逻辑回归在冻结测试集上仅错分 1 条（宏平均 F1 达 0.9752）；其二，小样本验证集存在不可忽视的方差——Iris 在 $C=100.0$ 处验证准确率 96.67\%，但测试集回落至 90.00\%；Wine 在 $C=10.0$ 处因单条验证样本翻转导致准确率短暂降至 97.22\%，验证了保持独立冻结测试集的重要性。
+
+\section{结果检查：逐条预测与混淆矩阵追踪}
+
+为避免“只看总分、不看样本”，我们在两次实验后均打开 \texttt{test\_predictions.csv} 进行逐条核验，将代表性错分样本精准对应到混淆矩阵格子（见表~\ref{tab:trace-both} 与图~\ref{fig:scatter-both}）：
+
+\begin{enumerate}
+  \item \textbf{Iris 重点检查样本 \texttt{\#134}（\texttt{test\_row\_id = 12}）}：输入花瓣长 $5.6\text{ cm}$、花瓣宽偏窄仅 $1.4\text{ cm}$，真实类别为维吉尼亚鸢尾（\texttt{virginica}，混淆矩阵第 3 行）。模型给出 $P(\text{versicolor})=0.6782 > P(\text{virginica})=0.3218$，误判为变色鸢尾（第 2 列），与 \texttt{\#133}、\texttt{\#138} 共同落入图~\ref{fig:cm-both}(a) 红框格（计数 \textbf{3}）。
+  \item \textbf{Wine 重点检查样本 \texttt{\#68}（\texttt{test\_row\_id = 6}）}：输入酒精度 $13.34\text{ \% vol}$、颜色强度 $3.17$、脯氨酸 $750.0\text{ mg/L}$，真实类别为葡萄品种 1（\texttt{class\_1}，混淆矩阵第 2 行）。模型给出 $P(\text{class\_0})=0.5781$、$P(\text{class\_2})=0.2160$、$P(\text{class\_1})=0.2059$，误判为葡萄品种 0（第 1 列），落入图~\ref{fig:cm-both}(b) 红框格（计数 \textbf{1}，也是 Wine 测试集唯一误差）。图~\ref{fig:scatter-both}(b) 显示，\texttt{\#68} 正处于品种 0 与品种 1 的脯氨酸分界带附近。
+\end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \caption{人工核查的代表性测试样本追踪明细（摘自两份 \texttt{test\_predictions.csv}）}
+  \label{tab:trace-both}
+  \scriptsize
+  \setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{cccccccl}
+    \toprule
+    实验 & 序号 & 索引 & 真实 & 预测 & 置信度 & 结果 & 对应格子（计数） \\
+    \midrule
+    \textbf{Iris} & \textbf{12} & \textbf{\#134} & \texttt{virgi.} & \texttt{versi.} & \textbf{0.6782} & 错分 & (行3, 列2) = \textbf{3} \\
+    Iris & 1  & \#61  & \texttt{versi.} & \texttt{versi.} & 0.9992 & 正确 & (行2, 列2) = 10 \\
+    \midrule
+    \textbf{Wine} & \textbf{6}  & \textbf{\#68}  & 品种 1 & 品种 0 & \textbf{0.5781} & 错分 & (行2, 列1) = \textbf{1} \\
+    Wine & 1  & \#23  & 品种 0 & 品种 0 & 0.9990 & 正确 & (行1, 列1) = 12 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[htbp]
+  \centering
+  \begin{minipage}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/iris_feature_scatter.pdf}
+    \\[-2pt]{\footnotesize (a) Iris：花瓣长度—花瓣宽度空间与错分样本 \texttt{\#134}}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/wine_feature_scatter.pdf}
+    \\[-2pt]{\footnotesize (b) Wine：脯氨酸—颜色强度空间与错分样本 \texttt{\#68}}
+  \end{minipage}
+  \caption{核心二维特征空间中的训练集分布与测试集预测结果对比。Iris 沿用花瓣长/宽，Wine 由脚本按逻辑回归系数 L2 范数自动选出脯氨酸（\texttt{proline}）与颜色强度（\texttt{color\_intensity}）；根据人工反馈调整后，Wine 图中的红框注释移至右下角空白区，完全无遮挡。}
+  \Description{左右并排展示 Iris 花瓣特征散点图与 Wine 脯氨酸-颜色强度散点图，清晰标出训练集、测试集、红圈错分样本与无遮挡的追踪样本注释框。}
+  \label{fig:scatter-both}
+\end{figure*}
+
+\section{Skill 复用边界与人机反馈迭代}
+
+\subsection{分类实验 Skill 复用了什么}
+
+在跑通 Iris 基线后，我们将整套工作流封装为本地可复用 Skill（\texttt{.agents/skills/classification-experiment/SKILL.md}），并配套核心脚本 \texttt{src/iris\_experiment.py}、报告渲染脚本 \texttt{render\_report.py} 与模板 \texttt{acm\_report\_template.tex}。迁移到 Wine 时，以下环节实现了\textbf{零代码重写直接复用}：
+\begin{itemize}
+  \item \textbf{标准实验管线}：单条样本检查 $\rightarrow$ 固定种子 60/20/20 分层划分 $\rightarrow$ 仅训练集拟合标准化 $\rightarrow$ 5 组候选 $C$ 的 L2 逻辑回归验证选参 $\rightarrow$ 测试集冻结评估与错分样本自动追踪；
+  \item \textbf{产物与报告规范}：统一输出 JSON/MD 摘要、逐条预测 CSV、混淆矩阵 CSV、3 张高清中文字体图（PNG + PDF）以及基于 ACM \texttt{sigconf + xeCJK} 的双遍 XeLaTeX 自动编译流程。
+\end{itemize}
+
+\subsection{给 AI 的一次关键反馈与改进效果}
+
+首次调用 Skill 跑通 Wine 后，人工检查图表与 PDF 发现虽然指标全部正确，但在领域可读性与排版细节上仍有三处沿用通用回退导致的不足，于是向 AI 给出了一次明确反馈：\textbf{“把 Wine 中文映射、散点图注释框位置和 PDF 2 页紧凑版式都修改好”}。表~\ref{tab:feedback} 对比了此次反馈前后的实际改进效果。
+
+\begin{table}[htbp]
+  \centering
+  \caption{针对 Wine 迁移结果给 AI 的一次反馈与迭代前后对比}
+  \label{tab:feedback}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{p{1.45cm}p{2.75cm}p{3.3cm}}
+    \toprule
+    反馈问题 & 首次运行表现 & 反馈迭代后效果 \\
+    \midrule
+    Wine 中文映射 & 缺少映射字典，坐标轴与表格显示英文 \texttt{proline}、\texttt{class\_0/1/2}，且内部列名沿用 \texttt{species} & 补全 13 维理化特征与 3 类品种中文映射，列名改为 \texttt{class\_name}，图表与正文统一中文呈现 \\
+    散点图注释框 & 通用相对坐标使红框 \texttt{\#68} 轻微遮挡右侧 \texttt{class\_0} 测试点（\texttt{\#23}、\texttt{\#38}） & 移至右下角空白区（$x=1090, y=0.45$），箭头直指 \texttt{\#68} 且零遮挡（见图~\ref{fig:scatter-both}(b)） \\
+    PDF 紧凑版式 & 跨栏 \texttt{表 6}（\texttt{table*}）被推至孤立第 3 页，第 2 页右栏半空 & 改为单栏紧凑表并优先展示关键特征，Wine 单篇报告收敛为紧凑平衡的 \textbf{2 页} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{小结}
+
+本次学习规划完整走通了“用真实数据理解输入与标签 $\rightarrow$ 严守防泄漏流程并核对逐条预测 $\rightarrow$ 将经验固化为参数化 Skill 迁移到新数据集 $\rightarrow$ 通过人工审查与具体反馈打磨图表和报告质量”的全流程。实践表明，Skill 能稳定复用 80\% 以上的工程与评估骨架，而针对新数据集的特征语义、可视化细节与报告版式，仍离不开面向真实产物的人工检查与精准反馈。
+
+\end{document}

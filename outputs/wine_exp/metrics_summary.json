@@ -1,0 +1,349 @@
+{
+  "dataset": {
+    "key": "wine",
+    "name": "Wine 葡萄酒数据集 (load_wine)",
+    "n_samples": 178,
+    "n_features": 13,
+    "n_classes": 3,
+    "feature_names": [
+      "alcohol",
+      "malic_acid",
+      "ash",
+      "alcalinity_of_ash",
+      "magnesium",
+      "total_phenols",
+      "flavanoids",
+      "nonflavanoid_phenols",
+      "proanthocyanins",
+      "color_intensity",
+      "hue",
+      "od280/od315_of_diluted_wines",
+      "proline"
+    ],
+    "feature_names_cn": {
+      "alcohol": "酒精度 (% vol)",
+      "malic_acid": "苹果酸 (g/L)",
+      "ash": "灰分 (g/L)",
+      "alcalinity_of_ash": "灰分碱度",
+      "magnesium": "镁含量 (mg/L)",
+      "total_phenols": "总酚",
+      "flavanoids": "类黄酮",
+      "nonflavanoid_phenols": "非类黄酮酚",
+      "proanthocyanins": "原花青素",
+      "color_intensity": "颜色强度",
+      "hue": "色调",
+      "od280/od315_of_diluted_wines": "稀释酒 OD280/OD315 比值",
+      "proline": "脯氨酸 (mg/L)"
+    },
+    "target_names": [
+      "class_0",
+      "class_1",
+      "class_2"
+    ],
+    "target_names_cn": {
+      "class_0": "葡萄品种 0 (class_0)",
+      "class_1": "葡萄品种 1 (class_1)",
+      "class_2": "葡萄品种 2 (class_2)"
+    },
+    "target_names_compact": {
+      "class_0": "品种 0",
+      "class_1": "品种 1",
+      "class_2": "品种 2"
+    },
+    "scatter_features": [
+      "proline",
+      "color_intensity"
+    ]
+  },
+  "output_dir": "/Users/roy/Desktop/疏锦行/第一次学习规划｜用 Skill 跑通机器学习项目/outputs/wine_exp",
+  "sample_inspection": {
+    "original_index": 0,
+    "inputs": {
+      "alcohol": 14.23,
+      "malic_acid": 1.71,
+      "ash": 2.43,
+      "alcalinity_of_ash": 15.6,
+      "magnesium": 127.0,
+      "total_phenols": 2.8,
+      "flavanoids": 3.06,
+      "nonflavanoid_phenols": 0.28,
+      "proanthocyanins": 2.29,
+      "color_intensity": 5.64,
+      "hue": 1.04,
+      "od280/od315_of_diluted_wines": 3.92,
+      "proline": 1065.0
+    },
+    "inputs_cn": {
+      "酒精度 (% vol)": 14.23,
+      "苹果酸 (g/L)": 1.71,
+      "灰分 (g/L)": 2.43,
+      "灰分碱度": 15.6,
+      "镁含量 (mg/L)": 127.0,
+      "总酚": 2.8,
+      "类黄酮": 3.06,
+      "非类黄酮酚": 0.28,
+      "原花青素": 2.29,
+      "颜色强度": 5.64,
+      "色调": 1.04,
+      "稀释酒 OD280/OD315 比值": 3.92,
+      "脯氨酸 (mg/L)": 1065.0
+    },
+    "target_id": 0,
+    "target_name": "class_0",
+    "target_name_cn": "葡萄品种 0 (class_0)"
+  },
+  "split": {
+    "random_seed": 42,
+    "total_samples": 178,
+    "train": {
+      "count": 106,
+      "ratio": 0.5955,
+      "per_class": {
+        "class_0": 35,
+        "class_1": 42,
+        "class_2": 29
+      }
+    },
+    "validation": {
+      "count": 36,
+      "ratio": 0.2022,
+      "per_class": {
+        "class_0": 12,
+        "class_1": 14,
+        "class_2": 10
+      }
+    },
+    "test": {
+      "count": 36,
+      "ratio": 0.2022,
+      "per_class": {
+        "class_0": 12,
+        "class_1": 15,
+        "class_2": 9
+      }
+    }
+  },
+  "scaler_fitted_on_train": {
+    "alcohol": {
+      "mean": 12.9633,
+      "std": 0.8315
+    },
+    "malic_acid": {
+      "mean": 2.2358,
+      "std": 1.0302
+    },
+    "ash": {
+      "mean": 2.3548,
+      "std": 0.2782
+    },
+    "alcalinity_of_ash": {
+      "mean": 19.4726,
+      "std": 3.0287
+    },
+    "magnesium": {
+      "mean": 100.6792,
+      "std": 15.1362
+    },
+    "total_phenols": {
+      "mean": 2.2793,
+      "std": 0.6203
+    },
+    "flavanoids": {
+      "mean": 1.9908,
+      "std": 0.9544
+    },
+    "nonflavanoid_phenols": {
+      "mean": 0.3586,
+      "std": 0.1176
+    },
+    "proanthocyanins": {
+      "mean": 1.6107,
+      "std": 0.5815
+    },
+    "color_intensity": {
+      "mean": 5.0966,
+      "std": 2.4429
+    },
+    "hue": {
+      "mean": 0.9572,
+      "std": 0.2348
+    },
+    "od280/od315_of_diluted_wines": {
+      "mean": 2.5718,
+      "std": 0.6724
+    },
+    "proline": {
+      "mean": 755.0283,
+      "std": 314.3256
+    }
+  },
+  "model": {
+    "algorithm": "LogisticRegression",
+    "penalty": "l2",
+    "solver": "lbfgs",
+    "max_iter": 1000,
+    "random_seed": 42,
+    "candidate_C": [
+      0.01,
+      0.1,
+      1.0,
+      10.0,
+      100.0
+    ],
+    "selected_C": 100.0
+  },
+  "validation_results": [
+    {
+      "C": 0.01,
+      "train_accuracy": 0.9906,
+      "val_accuracy": 0.9722,
+      "val_macro_f1": 0.9743,
+      "val_log_loss": 0.479
+    },
+    {
+      "C": 0.1,
+      "train_accuracy": 0.9906,
+      "val_accuracy": 0.9722,
+      "val_macro_f1": 0.9743,
+      "val_log_loss": 0.1823
+    },
+    {
+      "C": 1.0,
+      "train_accuracy": 1.0,
+      "val_accuracy": 1.0,
+      "val_macro_f1": 1.0,
+      "val_log_loss": 0.081
+    },
+    {
+      "C": 10.0,
+      "train_accuracy": 1.0,
+      "val_accuracy": 0.9722,
+      "val_macro_f1": 0.971,
+      "val_log_loss": 0.0538
+    },
+    {
+      "C": 100.0,
+      "train_accuracy": 1.0,
+      "val_accuracy": 1.0,
+      "val_macro_f1": 1.0,
+      "val_log_loss": 0.0438
+    }
+  ],
+  "test_metrics": {
+    "n_test": 36,
+    "n_correct": 35,
+    "n_errors": 1,
+    "accuracy": 0.9722,
+    "macro_f1": 0.9752,
+    "log_loss": 0.0513,
+    "per_class": {
+      "class_0": {
+        "precision": 0.9231,
+        "recall": 1.0,
+        "f1": 0.96,
+        "support": 12
+      },
+      "class_1": {
+        "precision": 1.0,
+        "recall": 0.9333,
+        "f1": 0.9655,
+        "support": 15
+      },
+      "class_2": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 9
+      }
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "class_0",
+      "class_1",
+      "class_2"
+    ],
+    "matrix": [
+      [
+        12,
+        0,
+        0
+      ],
+      [
+        1,
+        14,
+        0
+      ],
+      [
+        0,
+        0,
+        9
+      ]
+    ]
+  },
+  "traced_test_sample": {
+    "type": "misclassified",
+    "sample": {
+      "test_row_id": 6,
+      "original_index": 68,
+      "alcohol": 13.34,
+      "malic_acid": 0.94,
+      "ash": 2.36,
+      "alcalinity_of_ash": 17.0,
+      "magnesium": 110.0,
+      "total_phenols": 2.53,
+      "flavanoids": 1.3,
+      "nonflavanoid_phenols": 0.55,
+      "proanthocyanins": 0.42,
+      "color_intensity": 3.17,
+      "hue": 1.02,
+      "od280_od315_of_diluted_wines": 1.93,
+      "proline": 750.0,
+      "true_label_id": 1,
+      "true_class": "class_1",
+      "pred_label_id": 0,
+      "pred_class": "class_0",
+      "pred_confidence": 0.5781,
+      "true_class_prob": 0.2059,
+      "prob_class_0": 0.5781,
+      "prob_class_1": 0.2059,
+      "prob_class_2": 0.216,
+      "is_correct": false,
+      "cm_cell": "row=class_1, col=class_0",
+      "cm_cell_count": 1,
+      "scatter_x": 750.0,
+      "scatter_y": 3.17
+    }
+  },
+  "correct_test_sample_example": {
+    "test_row_id": 1,
+    "original_index": 23,
+    "alcohol": 12.85,
+    "malic_acid": 1.6,
+    "ash": 2.52,
+    "alcalinity_of_ash": 17.8,
+    "magnesium": 95.0,
+    "total_phenols": 2.48,
+    "flavanoids": 2.37,
+    "nonflavanoid_phenols": 0.26,
+    "proanthocyanins": 1.46,
+    "color_intensity": 3.93,
+    "hue": 1.09,
+    "od280_od315_of_diluted_wines": 3.63,
+    "proline": 1015.0,
+    "true_label_id": 0,
+    "true_class": "class_0",
+    "pred_label_id": 0,
+    "pred_class": "class_0",
+    "pred_confidence": 0.999,
+    "true_class_prob": 0.999,
+    "prob_class_0": 0.999,
+    "prob_class_1": 0.001,
+    "prob_class_2": 0.0,
+    "is_correct": true,
+    "cm_cell": "row=class_0, col=class_0",
+    "cm_cell_count": 12,
+    "scatter_x": 1015.0,
+    "scatter_y": 3.93
+  }
+}
