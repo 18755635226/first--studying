@@ -53,6 +53,7 @@
 \maketitle
 
 \section{两次实验的输入与标签}
+\label{sec:io}
 
 开展监督学习实验的第一步，是看清单条真实样本的输入特征 $\mathbf{x}$ 与目标预测标签 $y$。表~\ref{tab:io-compare} 对比了 Iris 与 Wine 两次实验的数据结构及第 0 条样本实测取值：
 \begin{itemize}
@@ -80,6 +81,7 @@
 \end{table}
 
 \section{防泄漏流程与实测结果对比}
+\label{sec:pipeline}
 
 两次实验均固定 \texttt{RANDOM\_SEED = 42}，先执行两次按类别分层抽样（\texttt{stratify=y}）得到约 60\% 训练集、20\% 验证集与 20\% 测试集；随后仅在训练集上调用 \texttt{StandardScaler.fit\_transform}，将训练集均值与标准差直接复用于验证集和测试集的 \texttt{transform}，杜绝任何分布信息泄漏。这对 Wine 尤为关键——例如其脯氨酸均值为 $755.03\text{ mg/L}$，而灰分均值仅 $2.35\text{ g/L}$，不标准化将使 L2 正则化严重失衡。
 
@@ -146,6 +148,7 @@
 从结果对比可见两点规律：其一，Wine 的 13 维化学特征在线性可分性上显著强于 Iris 的 4 维形态特征，逻辑回归在冻结测试集上仅错分 1 条（宏平均 F1 达 0.9752）；其二，小样本验证集存在不可忽视的方差——Iris 在 $C=100.0$ 处验证准确率 96.67\%，但测试集回落至 90.00\%；Wine 在 $C=10.0$ 处因单条验证样本翻转导致准确率短暂降至 97.22\%，验证了保持独立冻结测试集的重要性。
 
 \section{结果检查：逐条预测与混淆矩阵追踪}
+\label{sec:trace}
 
 为避免“只看总分、不看样本”，我们在两次实验后均打开 \texttt{test\_predictions.csv} 进行逐条核验，将代表性错分样本精准对应到混淆矩阵格子（见表~\ref{tab:trace-both} 与图~\ref{fig:scatter-both}）：
 
@@ -191,6 +194,7 @@
 \end{figure*}
 
 \section{Skill 复用边界与人机反馈迭代}
+\label{sec:skill}
 
 \subsection{分类实验 Skill 复用了什么}
 
@@ -220,6 +224,27 @@
     \bottomrule
   \end{tabular}
 \end{table}
+
+\section{用自己的话理解三个核心问题}
+\label{sec:reflection}
+
+为了检验自己是否真正理解了本轮实验背后的原理，下面结合本次实测产物，用直白的话把三个核心问题讲清楚。
+
+\noindent\textbf{（1）一条真实测试样本的输入、标签、预测结果与混淆矩阵落点：}以 Wine 测试集的第 6 条样本（\texttt{outputs/wine\_exp/test\_predictions.csv} 中的 \texttt{original\_index = 68}，详见第~\ref{sec:trace}~节与表~\ref{tab:trace-both}）为例：
+\begin{itemize}
+  \item \textbf{输入}：这瓶酒测出的 13 项理化数值（如酒精度 $13.34\text{ \% vol}$、苹果酸 $0.94\text{ g/L}$、颜色强度 $3.17$、脯氨酸 $750.0\text{ mg/L}$），模型只看这串数字，不知道它的品种。
+  \item \textbf{真实标签}：数据集记录的真实答案是 \texttt{1}（葡萄品种 1），决定了它属于混淆矩阵的\textbf{第 2 行}。
+  \item \textbf{预测结果}：模型算出的三类概率依次为品种 0 占 $57.81\%$、品种 2 占 $21.60\%$、品种 1 占 $20.59\%$，因此取最高概率判为 \texttt{0}（葡萄品种 0），对应混淆矩阵的\textbf{第 1 列}。
+  \item \textbf{混淆矩阵落点}：真实行与预测列相交，它正好落在图~\ref{fig:cm-both}(b) 红框标出的\textbf{（第 2 行，第 1 列）}非对角格中，该格总计数为 \textbf{1}（亦可在图~\ref{fig:scatter-both}(b) 看到它位于品种 0 与品种 1 的交界带）。
+\end{itemize}
+
+\vspace{3pt}
+\noindent\textbf{（2）训练、验证、测试各自负责什么？为何标准化只用训练集拟合？}
+三组数据就像“练习题、模拟考与闭卷期末考”（对应第~\ref{sec:pipeline}~节与表~\ref{tab:overall-metrics}）：\textbf{训练集}（约 60\%）用来让模型学习特征权重与标准化参数；\textbf{验证集}（约 20\%）用来比较不同正则化强度 $C$ 并挑出最优配置（如图~\ref{fig:val-both} 选定 $C=100.0$）；\textbf{测试集}（约 20\%）全程封存，只在定型后考一次，给出对未知数据的客观成绩（例如 Iris 验证 96.67\%、测试回落至 90.00\%，全靠冻结测试集才能看见真实差距）。标准化之所以只能用训练集拟合，是因为它要算均值 $\mu$ 和标准差 $\sigma$：如果把验证集或测试集掺进来一起算，相当于提前偷看了考卷分布（\textbf{数据泄漏}），会让评估分数虚高；而且实际预测单条新样本时，我们也只能沿用训练期学到的 $\mu^{\text{train}}$ 和 $\sigma^{\text{train}}$ 做变换。
+
+\vspace{3pt}
+\noindent\textbf{（3）从 Iris 换到 Wine，Skill 复用了什么、必须更新什么？}
+对应第~\ref{sec:skill}~节与表~\ref{tab:feedback}，Skill 直接复用了“看单条样本 $\rightarrow$ 固定种子分层划分 $\rightarrow$ 仅训练集标准化 $\rightarrow$ 遍历 5 组 $C$ 验证选参 $\rightarrow$ 测试评估、错分追踪与 ACM 报告编译”的整套工程骨架；但换到 Wine 后，\textbf{必须更新}的是与新数据绑定的语义与展示细节：包括 13 维理化特征和 3 个不均衡葡萄品种的中文映射、散点图坐标轴自动改选核心特征、注释框避让新点云分布，以及 13 维特征下的表格紧凑排版。以实测产物 \texttt{outputs/wine\_exp/figures/feature\_scatter.png}（图~\ref{fig:scatter-both}(b)）和 \texttt{experiment\_report.pdf} 为例：首次复用 Skill 虽准确算出 97.22\% 测试准确率并揪出 \texttt{\#68}，但坐标轴仍是英文 \texttt{proline}/\texttt{color\_intensity}、红框轻微遮挡测试点 \texttt{\#23}/\texttt{\#38}、跨栏表把报告撑成 3 页；补齐中文映射、把红框移到右下角 $(1090, 0.45)$ 并将追踪表改为单栏后，图表零遮挡且 Wine 单篇报告收敛为紧凑 2 页。
 
 \section{小结}
 
